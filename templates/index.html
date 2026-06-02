@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waste Detection System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .video-section {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .video-container {
+            width: 100%;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .video-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .stats h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+        
+        .stat-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .stat-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .badge-success {
+            background: #28a745;
+        }
+        
+        .badge-danger {
+            background: #dc3545;
+        }
+        
+        .direction-indicator {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            color: white;
+            font-size: 1.2em;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        .direction-arrow {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+        
+        .bin-status {
+            text-align: center;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .bin-empty {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .bin-full {
+            background: #f8d7da;
+            color: #721c24;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50%, 100% { opacity: 1; }
+            25%, 75% { opacity: 0.5; }
+        }
+        
+        /* JOYSTICK CONTROL PANEL */
+        .control-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .control-title {
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .joystick-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            gap: 10px;
+            max-width: 250px;
+            margin: 0 auto;
+        }
+        
+        .control-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.5em;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            background: white;
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-forward {
+            grid-column: 2;
+            grid-row: 1;
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+        
+        .btn-forward:hover:not(:disabled) {
+            background: linear-gradient(135deg, #20c997, #28a745);
+        }
+        
+        .btn-left {
+            grid-column: 1;
+            grid-row: 2;
+            background: linear-gradient(135deg, #ffc107, #ff9800);
+            color: white;
+        }
+        
+        .btn-left:hover:not(:disabled) {
+            background: linear-gradient(135deg, #ff9800, #ffc107);
+        }
+        
+        .btn-stop {
+            grid-column: 2;
+            grid-row: 2;
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white;
+            font-weight: bold;
+        }
+        
+        .btn-stop:hover:not(:disabled) {
+            background: linear-gradient(135deg, #c82333, #bd2130);
+        }
+        
+        .btn-right {
+            grid-column: 3;
+            grid-row: 2;
+            background: linear-gradient(135deg, #17a2b8, #138496);
+            color: white;
+        }
+        
+        .btn-right:hover:not(:disabled) {
+            background: linear-gradient(135deg, #138496, #17a2b8);
+        }
+        
+        .btn-backward {
+            grid-column: 2;
+            grid-row: 3;
+            background: linear-gradient(135deg, #6c757d, #5a6268);
+            color: white;
+        }
+        
+        .btn-backward:hover:not(:disabled) {
+            background: linear-gradient(135deg, #5a6268, #6c757d);
+        }
+        
+        /* Battery Panel Styles */
+        .battery-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .battery-display {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(135deg, #28a745, #20c997);
+            padding: 20px;
+            border-radius: 12px;
+            color: white;
+            margin-bottom: 15px;
+        }
+        
+        .battery-display.low {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+        }
+        
+        .battery-display.medium {
+            background: linear-gradient(135deg, #ffc107, #ff9800);
+        }
+        
+        .battery-icon {
+            font-size: 3em;
+        }
+        
+        .battery-info {
+            text-align: right;
+        }
+        
+        .battery-percent {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+        
+        .battery-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .power-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .power-stat {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .power-stat-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .power-stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .power-stat-unit {
+            font-size: 0.6em;
+            color: #666;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 200px;
+            margin-bottom: 15px;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .video-section {
+                grid-column: 1 / -1;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .power-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .connection-status {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        
+        .connection-status.connected {
+            background: #28a745;
+        }
+        
+        .connection-status.disconnected {
+            background: #dc3545;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 9999;
+            animation: slideInRight 0.3s ease;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .toast.error {
+            background: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗑️ Waste Detection & Collection System</h1>
+        
+        <div class="main-grid">
+            <!-- Video Section -->
+            <div class="video-section">
+                <h2 style="margin-bottom: 15px; color: #333;">
+                    <span class="connection-status connected" id="connection-status"></span>
+                    Live Camera Feed
+                </h2>
+                <div class="video-container">
+                    <img src="{{ url_for('video_feed') }}" alt="Video Feed">
+                </div>
+            </div>
+            
+            <!-- Control & Stats Panel -->
+            <div class="stats panel">
+                <!-- JOYSTICK CONTROL PANEL -->
+                <div class="control-panel">
+                    <div class="control-title">🎮 Manual Control</div>
+                    <div class="joystick-container">
+                        <button class="control-btn btn-forward" onclick="sendCommand('forward')" title="Forward">
+                            ⬆️
+                        </button>
+                        <button class="control-btn btn-left" onclick="sendCommand('left')" title="Left">
+                            ⬅️
+                        </button>
+                        <button class="control-btn btn-stop" onclick="sendCommand('stop')" title="Stop">
+                            🛑
+                        </button>
+                        <button class="control-btn btn-right" onclick="sendCommand('right')" title="Right">
+                            ➡️
+                        </button>
+                        <button class="control-btn btn-backward" onclick="sendCommand('backward')" title="Backward">
+                            ⬇️
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Direction Indicator -->
+                <div class="direction-indicator" id="direction-display">
+                    <div class="direction-arrow">⏸️</div>
+                    <div>NO MOVEMENT</div>
+                </div>
+                
+                <!-- Bin Status -->
+                <div class="bin-status bin-empty" id="bin-status-display">
+                    🗑️ Bin is Empty
+                </div>
+                
+                <h2>Statistics</h2>
+                
+                <div class="stat-item">
+                    <div class="stat-label">Frame Rate</div>
+                    <div class="stat-value" id="fps">0 <span style="font-size: 0.5em;">FPS</span></div>
+                </div>
+                
+                <div class="stat-item">
+                    <div class="stat-label">Total Waste Items</div>
+                    <div class="stat-value" id="total-detections">0</div>
+                </div>
+                
+                <div class="stat-item">
+                    <div class="stat-label">Firebase Status</div>
+                    <div class="stat-value">
+                        <span class="badge badge-success" id="status-badge">
+                            Connected
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Battery & Power Panel -->
+            <div class="battery-panel">
+                <h2 style="color: #667eea; margin-bottom: 20px; font-size: 1.3em; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px;">
+                    🔋 Power Status
+                </h2>
+                
+                <!-- Battery Display -->
+                <div class="battery-display" id="battery-display">
+                    <div class="battery-icon">🔋</div>
+                    <div class="battery-info">
+                        <div class="battery-percent" id="battery-percent">0%</div>
+                        <div class="battery-label">Battery</div>
+                    </div>
+                </div>
+                
+                <!-- Current & Voltage -->
+                <div class="power-stats">
+                    <div class="power-stat">
+                        <div class="power-stat-label">⚡ Current</div>
+                        <div class="power-stat-value">
+                            <span id="current-value">0</span>
+                            <span class="power-stat-unit">A</span>
+                        </div>
+                    </div>
+                    <div class="power-stat">
+                        <div class="power-stat-label">🔌 Voltage</div>
+                        <div class="power-stat-value">
+                            <span id="voltage-value">0</span>
+                            <span class="power-stat-unit">V</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Battery Graph -->
+                <h2 style="margin-top: 20px; margin-bottom: 10px; font-size: 1.1em;">Battery History</h2>
+                <div class="chart-container">
+                    <canvas id="batteryChart"></canvas>
+                </div>
+                
+                <!-- Voltage Graph -->
+                <h2 style="margin-top: 20px; margin-bottom: 10px; font-size: 1.1em;">Voltage History</h2>
+                <div class="chart-container">
+                    <canvas id="voltageChart"></canvas>
+                </div>
+                
+                <!-- Current Graph -->
+                <h2 style="margin-top: 20px; margin-bottom: 10px; font-size: 1.1em;">Current History</h2>
+                <div class="chart-container">
+                    <canvas id="currentChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const fpsElement = document.getElementById('fps');
+        const totalDetectionsElement = document.getElementById('total-detections');
+        const statusBadge = document.getElementById('status-badge');
+        const connectionStatus = document.getElementById('connection-status');
+        const directionDisplay = document.getElementById('direction-display');
+        const binStatusDisplay = document.getElementById('bin-status-display');
+        const batteryDisplay = document.getElementById('battery-display');
+        const batteryPercent = document.getElementById('battery-percent');
+        const currentValue = document.getElementById('current-value');
+        const voltageValue = document.getElementById('voltage-value');
+        
+        let isCommandSending = false;
+        
+        // Initialize Charts
+        const batteryChart = new Chart(document.getElementById('batteryChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Battery %',
+                    data: [],
+                    borderColor: '#28a745',
+                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+        
+        const voltageChart = new Chart(document.getElementById('voltageChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Voltage (V)',
+                    data: [],
+                    borderColor: '#17a2b8',
+                    backgroundColor: 'rgba(23, 162, 184, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        
+        const currentChart = new Chart(document.getElementById('currentChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Current (A)',
+                    data: [],
+                    borderColor: '#ffc107',
+                    backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        
+        function updateCharts(batteryHistory, voltageHistory, currentHistory) {
+            const labels = Array.from({length: batteryHistory.length}, (_, i) => i);
+            
+            batteryChart.data.labels = labels;
+            batteryChart.data.datasets[0].data = batteryHistory;
+            batteryChart.update('none');
+            
+            voltageChart.data.labels = labels;
+            voltageChart.data.datasets[0].data = voltageHistory;
+            voltageChart.update('none');
+            
+            currentChart.data.labels = labels;
+            currentChart.data.datasets[0].data = currentHistory;
+            currentChart.update('none');
+        }
+        
+        function showToast(message, isError = false) {
+            const toast = document.createElement('div');
+            toast.className = isError ? 'toast error' : 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 2000);
+        }
+        
+        function sendCommand(direction) {
+            if (isCommandSending) return;
+            
+            isCommandSending = true;
+            const buttons = document.querySelectorAll('.control-btn');
+            buttons.forEach(btn => btn.disabled = true);
+            
+            const icons = {
+                'forward': '⬆️',
+                'backward': '⬇️',
+                'left': '⬅️',
+                'right': '➡️',
+                'stop': '🛑'
+            };
+            
+            fetch(`/api/manual_control/${direction}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(`${icons[direction]} ${direction.toUpperCase()}`);
+                        directionDisplay.innerHTML = `
+                            <div class="direction-arrow">${icons[direction]}</div>
+                            <div>${data.direction}</div>
+                        `;
+                    } else {
+                        showToast('❌ Command failed', true);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast('❌ Error sending command', true);
+                })
+                .finally(() => {
+                    isCommandSending = false;
+                    buttons.forEach(btn => btn.disabled = false);
+                });
+        }
+        
+        function getDirectionIcon(direction) {
+            const icons = {
+                'LEFT': '⬅️',
+                'RIGHT': '➡️',
+                'FORWARD': '⬆️',
+                'BACKWARD': '⬇️',
+                'STOP': '🛑',
+                null: '⏸️'
+            };
+            return icons[direction] || '⏸️';
+        }
+        
+        function getDirectionText(direction) {
+            return direction || 'NO MOVEMENT';
+        }
+        
+        function updateStatus() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    fpsElement.innerHTML = `${data.fps || 0} <span style="font-size: 0.5em;">FPS</span>`;
+                    totalDetectionsElement.textContent = data.total_detections || 0;
+                    
+                    if (data.connected !== false) {
+                        statusBadge.textContent = 'Connected';
+                        statusBadge.className = 'badge badge-success';
+                        connectionStatus.className = 'connection-status connected';
+                    } else {
+                        statusBadge.textContent = 'Disconnected';
+                        statusBadge.className = 'badge badge-danger';
+                        connectionStatus.className = 'connection-status disconnected';
+                    }
+                    
+                    const direction = data.direction;
+                    if (!isCommandSending) {
+                        directionDisplay.innerHTML = `
+                            <div class="direction-arrow">${getDirectionIcon(direction)}</div>
+                            <div>${getDirectionText(direction)}</div>
+                        `;
+                    }
+                    
+                    if (data.bin_status === "Bin is Full") {
+                        binStatusDisplay.textContent = '⚠️ BIN IS FULL!';
+                        binStatusDisplay.className = 'bin-status bin-full';
+                    } else {
+                        binStatusDisplay.textContent = '🗑️ Bin is Empty';
+                        binStatusDisplay.className = 'bin-status bin-empty';
+                    }
+                    
+                    const battery = data.battery || 0;
+                    const current = data.current || 0;
+                    const voltage = data.voltage || 0;
+                    
+                    batteryPercent.textContent = battery.toFixed(1) + '%';
+                    currentValue.textContent = current.toFixed(2);
+                    voltageValue.textContent = voltage.toFixed(4);
+                    
+                    if (battery < 20) {
+                        batteryDisplay.className = 'battery-display low';
+                    } else if (battery < 50) {
+                        batteryDisplay.className = 'battery-display medium';
+                    } else {
+                        batteryDisplay.className = 'battery-display';
+                    }
+                    
+                    if (data.battery_history && data.voltage_history && data.current_history) {
+                        updateCharts(data.battery_history, data.voltage_history, data.current_history);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    statusBadge.textContent = 'Error';
+                    statusBadge.className = 'badge badge-danger';
+                    connectionStatus.className = 'connection-status disconnected';
+                });
+        }
+        
+        // Keyboard controls
+        document.addEventListener('keydown', function(e) {
+            if (isCommandSending) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    e.preventDefault();
+                    sendCommand('forward');
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    e.preventDefault();
+                    sendCommand('backward');
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    e.preventDefault();
+                    sendCommand('left');
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    e.preventDefault();
+                    sendCommand('right');
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    sendCommand('stop');
+                    break;
+            }
+        });
+        
+        setInterval(updateStatus, 1000);
+        updateStatus();
+    </script>
+</body>
+</html>
